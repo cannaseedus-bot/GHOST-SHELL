@@ -1,0 +1,78 @@
+{
+  "@context": "asx://trinity/manifest/v1",
+  "@type": "Application",
+  "@identity": {
+    "@name": "micronaut-os",
+    "@version": "1.0.0",
+    "@author": "ASX Trinity"
+  },
+  "@runtime": {
+    "@kernel": "kuhul://v1",
+    "@shell": "powershell://v7",
+    "@target": ["browser", "node", "native"]
+  },
+  "@services": {
+    "api": {
+      "@type": "http-server",
+      "@port": 8080,
+      "@handler": "kuhul://handlers/api",
+      "@schema": "api"
+    },
+    "database": {
+      "@type": "indexed-db",
+      "@schema": "database"
+    }
+  },
+  "@schema": {
+    "api": {
+      "@routes": {
+        "GET /users": {
+          "@handler": "kuhul://handlers/users/list",
+          "@response": "User[]",
+          "@cache": { "@ttl": 60000 }
+        },
+        "POST /users": {
+          "@handler": "kuhul://handlers/users/create",
+          "@body": "CreateUserRequest",
+          "@response": "User"
+        }
+      }
+    },
+    "database": {
+      "@tables": {
+        "users": {
+          "@columns": {
+            "id": { "@type": "uuid", "@primary": true, "@default": "@op.uuid" },
+            "email": { "@type": "string", "@unique": true, "@validate": "email" },
+            "name": { "@type": "string", "@min": 1, "@max": 100 },
+            "created": { "@type": "timestamp", "@default": "@op.now" }
+          }
+        }
+      }
+    }
+  },
+  "@types": {
+    "User": {
+      "id": "uuid",
+      "email": "string",
+      "name": "string",
+      "created": "timestamp"
+    },
+    "CreateUserRequest": {
+      "email": { "@type": "string", "@required": true, "@validate": "email" },
+      "name": { "@type": "string", "@required": true }
+    }
+  },
+  "@validation": {
+    "email": {
+      "@pattern": "^[^@]+@[^@]+\\.[^@]+$",
+      "@message": "Invalid email format"
+    }
+  },
+  "@security": {
+    "@authentication": "jwt",
+    "@routes": {
+      "/users": { "@require": ["authenticated"] }
+    }
+  }
+}
